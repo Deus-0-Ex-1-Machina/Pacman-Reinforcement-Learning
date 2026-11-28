@@ -1,3 +1,5 @@
-Implementation of value iteration and Q-learning. The modified files are: valueIterationAgents.py, qlearningAgents.py, analysis.py
+UC Berkeley CS 188 Pac-Man AI Project: Implementation of value iteration and Q-learning. The modified files are: valueIterationAgents.py, qlearningAgents.py, featureExtractors.py, and analysis.py (has answers to project questions when I took the course).
 
-"python[3] pacman.py -p ApproximateQAgent -a extractor=SimpleExtractor -x 50 -n 60 -l mediumClassic" to view behavior of approximate Q-learning agent.
+"python3 pacman.py -p ApproximateQAgent -a extractor=SimpleExtractor -x 50 -n 60 -l mediumClassic" to view behavior of approximate Q-learning agent.
+
+In recent time I revisited this project and had an agentic AI system modify featureExtractors.py such that Pac-Man chases ghosts after eating a Power Pellet to maximize score. For the code in the "chase-ghosts" branch, running "python3 pacman.py -p ApproximateQAgent -a extractor=SimpleExtractor -x 50 -n 60 -l mediumClassic" will show the more aggressive ghost chasing (however at times this impacts win rate). For the code in the "main" branch, running "python3 pacman.py -p ApproximateQAgent -a extractor=ScaredGhostExtractor -x 50 -n 60 -l mediumClassic" shows slightly less aggressive ghost chasing while still improving the score & win rate.

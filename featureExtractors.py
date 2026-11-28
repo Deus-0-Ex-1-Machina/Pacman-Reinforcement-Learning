@@ -15,6 +15,7 @@
 "Feature extractors for Pacman game states"
 
 from game import Directions, Actions
+from collections import deque
 import util
 
 class FeatureExtractor:
@@ -99,5 +100,75 @@ class SimpleExtractor(FeatureExtractor):
             # make the distance a number less than one otherwise the update
             # will diverge wildly
             features["closest-food"] = float(dist) / (walls.width * walls.height)
+        features.divideAll(10.0)
+        return features
+
+def bfsDistances(start, walls):
+    distances = {start: 0}
+    fringe = deque([start])
+    while fringe:
+        pos = fringe.popleft()
+        for nbr in Actions.getLegalNeighbors(pos, walls):
+            if nbr not in distances:
+                distances[nbr] = distances[pos] + 1
+                fringe.append(nbr)
+    return distances
+
+def roundPosition(pos):
+    return (int(pos[0] + 0.5), int(pos[1] + 0.5))
+
+class ScaredGhostExtractor(FeatureExtractor):
+    """
+    Pac-Man chases scared ghosts it can reach before their timer runs out,
+    avoids dangerous ghosts, and values eating ghosts above food and capsules.
+    """
+
+    def getFeatures(self, state, action):
+        food = state.getFood()
+        walls = state.getWalls()
+
+        features = util.Counter()
+        features["bias"] = 1.0
+
+        x, y = state.getPacmanPosition()
+        dx, dy = Actions.directionToVector(action)
+        next_pos = (int(x + dx), int(y + dy))
+        next_x, next_y = next_pos
+
+        dangerous = []
+        scared = []
+        for g in state.getGhostStates():
+            if g.scaredTimer > 0:
+                scared.append((roundPosition(g.getPosition()), g.scaredTimer))
+            else:
+                dangerous.append(roundPosition(g.getPosition()))
+
+        def isAdjacent(ghostPos):
+            return next_pos == ghostPos or next_pos in Actions.getLegalNeighbors(ghostPos, walls)
+
+        features["#-of-dangerous-ghosts-1-step-away"] = sum(isAdjacent(g) for g in dangerous)
+        features["eats-scared-ghost"] = sum(next_pos == g for g, _ in scared)
+
+        distances = bfsDistances(next_pos, walls)
+
+        dangerDists = [distances[g] for g in dangerous if g in distances]
+        if dangerDists:
+            features["dangerous-ghost-threat"] = 1.0 if min(dangerDists) <= 2 else 0.0
+
+        reachableScared = [distances[g] for g, timer in scared if g in distances and distances[g] < timer]
+        if reachableScared:
+            features["closest-scared-ghost"] = 1.0 / (min(reachableScared) + 1)
+
+        foodDists = [distances[(fx, fy)] for fx, fy in food.asList() if (fx, fy) in distances]
+        if foodDists:
+            features["closest-food"] = 1.0 / (min(foodDists) + 1)
+
+        if not features["#-of-dangerous-ghosts-1-step-away"] and food[next_x][next_y]:
+            features["eats-food"] = 1.0
+
+        capsuleDists = [distances[c] for c in state.getCapsules() if c in distances]
+        if capsuleDists:
+            features["closest-capsule"] = 1.0 / (min(capsuleDists) + 1)
+
         features.divideAll(10.0)
         return features
